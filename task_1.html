@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Auto Translator Pro</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0984e3, #6c5ce7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .translator-container {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 700px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #2d3436;
+            margin-bottom: 25px;
+            font-size: 24px;
+        }
+
+        .language-selectors {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        select {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #dfe6e9;
+            border-radius: 10px;
+            font-size: 16px;
+            outline: none;
+            background-color: #f1f2f6;
+            cursor: pointer;
+        }
+
+        .status-indicator {
+            text-align: center;
+            font-size: 14px;
+            color: #b2bec3;
+            margin-bottom: 10px;
+            height: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 140px;
+            padding: 15px;
+            border: 1px solid #dfe6e9;
+            border-radius: 10px;
+            resize: none;
+            font-size: 16px;
+            outline: none;
+            margin-bottom: 15px;
+            transition: border 0.3s;
+        }
+
+        textarea:focus {
+            border-color: #6c5ce7;
+        }
+
+        textarea[readonly] {
+            background-color: #f9f9f9;
+            color: #2d3436;
+        }
+
+        .extra-features {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .extra-btn {
+            padding: 10px 20px;
+            background-color: #00cec9;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .extra-btn:hover {
+            background-color: #00b894;
+        }
+    </style>
+</head>
+<body>
+
+<div class="translator-container">
+    <h2>🌐 World Auto Translator</h2>
+    
+    <div class="language-selectors">
+        <select id="sourceLang"></select>
+        <span style="color: #6c5ce7; font-weight: bold;">➔</span>
+        <select id="targetLang"></select>
+    </div>
+
+    <div class="status-indicator" id="statusText">Ready to translate...</div>
+
+    <textarea id="inputText" placeholder="Start typing here to translate automatically..."></textarea>
+    <textarea id="outputText" placeholder="Translation will appear instantly..." readonly></textarea>
+
+    <div class="extra-features">
+        <button class="extra-btn" id="copyBtn">📋 Copy</button>
+        <button class="extra-btn" id="speakBtn">🔊 Listen</button>
+    </div>
+</div>
+
+<script>
+    // قائمة ضخمة بأغلب لغات العالم المفتاحية المدعومة عالمياً
+    const allLanguages = {
+        "ar": "Arabic (العربية)",
+        "en": "English",
+        "fr": "French (Français)",
+        "es": "Spanish (Español)",
+        "de": "German (Deutsch)",
+        "it": "Italian (Italiano)",
+        "zh": "Chinese (中文)",
+        "ja": "Japanese (日本語)",
+        "ru": "Russian (Русский)",
+        "pt": "Portuguese (Português)",
+        "hi": "Hindi (हिन्दी)",
+        "tr": "Turkish (Türkçe)",
+        "ur": "Urdu (اردو)",
+        "fa": "Persian (فارسي)",
+        "nl": "Dutch (Nederlands)",
+        "ko": "Korean (한국어)",
+        "sv": "Swedish (Svenska)",
+        "no": "Norwegian (Norsk)",
+        "da": "Danish (Dansk)",
+        "fi": "Finnish (Suomi)",
+        "pl": "Polish (Polski)",
+        "id": "Indonesian (Bahasa Indonesia)",
+        "ms": "Malay (Bahasa Melayu)",
+        "th": "Thai (ไทย)",
+        "vi": "Vietnamese (Tiếng Việt)",
+        "el": "Greek (Ελληνικά)",
+        "he": "Hebrew (עברית)",
+        "cs": "Czech (Čeština)",
+        "ro": "Romanian (Română)"
+    };
+
+    const sourceLang = document.getElementById('sourceLang');
+    const targetLang = document.getElementById('targetLang');
+    const inputText = document.getElementById('inputText');
+    const outputText = document.getElementById('outputText');
+    const statusText = document.getElementById('statusText');
+    const copyBtn = document.getElementById('copyBtn');
+    const speakBtn = document.getElementById('speakBtn');
+
+    // ملء قوائم اللغات ديناميكياً
+    function populateLanguages() {
+        for (let code in allLanguages) {
+            let option1 = new Option(allLanguages[code], code);
+            let option2 = new Option(allLanguages[code], code);
+            
+            // تعيين قيم افتراضية (من عربي إلى إنجليزي)
+            if(code === 'ar') option1.selected = true;
+            if(code === 'en') option2.selected = true;
+
+            sourceLang.add(option1);
+            targetLang.add(option2);
+        }
+    }
+    populateLanguages();
+
+    // دالة الترجمة الأساسية
+    function performTranslation() {
+        const text = inputText.value.trim();
+        
+        if (!text) {
+            outputText.value = "";
+            statusText.innerText = "Ready to translate...";
+            return;
+        }
+
+        statusText.innerText = "Translating... ⏳";
+        
+        const apiUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${sourceLang.value}|${targetLang.value}`;
+
+        fetch(apiUrl)
+            .then(res => res.json())
+            .then(data => {
+                outputText.value = data.responseData.translatedText;
+                statusText.innerText = "Translation updated! ✅";
+            })
+            .catch(error => {
+                console.error("Error:", error);
+                statusText.innerText = "Error trying to translate. ❌";
+            });
+    }
+
+    // ميزة الـ Debounce للترجمة التلقائية ذكياً أثناء الكتابة
+    let typingTimer;
+    inputText.addEventListener('input', () => {
+        statusText.innerText = "Typing... ✍️";
+        clearTimeout(typingTimer);
+        typingTimer = setTimeout(performTranslation, 600); // ينتظر 0.6 ثانية بعد التوقف عن الكتابة ثم يترجم
+    });
+
+    // إعادة الترجمة فوراً لو المستخدم غيّر اللغات
+    sourceLang.addEventListener('change', performTranslation);
+    targetLang.addEventListener('change', performTranslation);
+
+    // ميزة نسخ النص
+    copyBtn.addEventListener('click', () => {
+        if (outputText.value) {
+            navigator.clipboard.writeText(outputText.value);
+            statusText.innerText = "Copied to clipboard! 📋";
+        }
+    });
+
+    // ميزة نطق الكلام
+    speakBtn.addEventListener('click', () => {
+        if (outputText.value) {
+            const utterance = new SpeechSynthesisUtterance(outputText.value);
+            utterance.lang = targetLang.value;
+            window.speechSynthesis.speak(utterance);
+        }
+    });
+</script>
+
+</body>
+</html>
